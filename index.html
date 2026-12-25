@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send a Christmas wish</title>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--pine:#0f3d2e;--berry:#c8102e;--gold:#ffc857;--snow:#fffdf8;--ink:#17261f}
+*{box-sizing:border-box;margin:0}
+body{font-family:Nunito,sans-serif;background:radial-gradient(circle at top,#1d6b4f,var(--pine) 65%);color:var(--snow);min-height:100vh;padding:24px 16px 60px;text-align:center;overflow-x:hidden}
+main{max-width:460px;margin:auto;position:relative;z-index:1}
+h1,h2,.name{font-family:'Mountains of Christmas',cursive;line-height:1.1;overflow-wrap:anywhere}
+h1{font-size:3rem;margin:12px 0}
+h2{font-size:2.3rem;color:var(--gold)}
+.card{background:var(--snow);color:var(--ink);border-radius:20px;padding:20px;margin-top:20px;text-align:left;border-top:10px solid var(--berry)}
+label{display:block;font-weight:800;margin:14px 0 6px}
+input,textarea,select{width:100%;padding:12px;font:inherit;border:2px solid #cfd8d3;border-radius:10px;background:#fff;color:var(--ink)}
+button{font:inherit;font-weight:800;border:0;border-radius:99px;padding:14px 20px;cursor:pointer;background:var(--berry);color:#fff;width:100%;margin-top:14px}
+button.alt{background:var(--gold);color:var(--ink)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chips button{width:auto;margin:0;padding:6px 12px;font-size:.85rem;background:#e5efe9;color:var(--ink)}
+.hide{display:none}
+#gift{font-size:9rem;background:none;width:auto;padding:0;animation:shake 1.6s infinite}
+@keyframes shake{0%,70%,100%{transform:rotate(0)}75%,85%{transform:rotate(-8deg)}80%,90%{transform:rotate(8deg)}}
+.big{font-size:4rem;color:var(--gold);animation:pop .8s both}
+.name{font-size:3rem;font-weight:700;animation:pop .8s .3s both}
+@keyframes pop{from{opacity:0;transform:scale(.3)}}
+#msg{font-size:1.2rem;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center}
+.fall{position:fixed;top:-30px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.fall{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <section id="create">
+    <h1>🎄 Send a Christmas wish</h1>
+    <p>Write a few kind words and get a surprise link to share.</p>
+    <form class="card" id="form">
+      <label for="from">Your name</label>
+      <input id="from" maxlength="30" required>
+      <label for="to">Who are you wishing?</label>
+      <input id="to" maxlength="30" required>
+      <label for="text">Your message</label>
+      <textarea id="text" rows="4" maxlength="300" required></textarea>
+      <small id="count">0 / 300</small>
+      <div class="chips">
+        <button type="button" data-m="May your Christmas be full of joy, peace and laughter. I'm grateful for you!">Joyful</button>
+        <button type="button" data-m="You are loved more than you know. Merry Christmas, my dear.">Loving</button>
+        <button type="button" data-m="Keep going. The new year holds great things for you. God bless you!">Motivating</button>
+        <button type="button" data-m="Merry Christmas! Don't finish all the chicken before I arrive 😄">Funny</button>
+      </div>
+      <button>Create my wish link</button>
+    </form>
+    <div class="card hide" id="share">
+      <b>Your wish is ready! 🎁</b>
+      <button type="button" id="wa">Send on WhatsApp</button>
+      <button type="button" class="alt" id="copy">Copy link</button>
+      <button type="button" class="alt" id="preview">Preview it</button>
+      <input id="link" readonly aria-label="Your wish link" style="margin-top:12px">
+    </div>
+  </section>
+
+  <section id="closed" class="hide">
+    <h1>You've got a gift, <span id="giftName"></span>!</h1>
+    <button id="gift" aria-label="Open your gift">🎁</button>
+    <p>Tap the box to open it</p>
+  </section>
+
+  <section id="open" class="hide" aria-live="polite">
+    <h1 class="big">Happy Christmas!</h1>
+    <div class="name" id="toName"></div>
+    <div class="card"><p id="msg"></p></div>
+    <p style="margin-top:20px">With love from</p>
+    <div class="name" id="fromName" style="color:var(--gold)"></div>
+    <button class="alt" id="music">🔔 Play Jingle Bells</button>
+    <button class="alt" id="more">🎉 Celebrate again</button>
+    <button id="own">Send your own wish</button>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const show = id => ['create','closed','open'].forEach(s => $(s).classList.toggle('hide', s !== id));
+
+// Wish is stored inside the link itself, so no database is needed
+const encode = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))));
+const decode = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
+
+function rain(icons, n) {
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement('span');
+    e.className = 'fall';
+    e.textContent = icons[i % icons.length];
+    e.style.left = Math.random() * 95 + 'vw';
+    e.style.animationDuration = 3 + Math.random() * 5 + 's';
+    e.style.animationDelay = Math.random() * 2 + 's';
+    e.onanimationend = () => e.remove();
+    document.body.appendChild(e);
+  }
+}
+rain(['❄️'], 25);
+setInterval(() => rain(['❄️'], 4), 1500);
+
+let wish;
+function load() {
+  const h = location.hash.slice(1);
+  if (!h) return show('create');
+  try {
+    wish = decode(decodeURIComponent(h));
+    $('giftName').textContent = $('toName').textContent = wish.t;
+    $('fromName').textContent = wish.f;
+    $('msg').textContent = wish.m;
+    show('closed');
+  } catch {
+    alert('This wish link is incomplete. Ask the sender to share it again.');
+    show('create');
+  }
+}
+window.onhashchange = load;
+load();
+
+const count = () => $('count').textContent = $('text').value.length + ' / 300';
+$('text').oninput = count;
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { $('text').value = b.dataset.m; count(); });
+
+let url, to;
+$('form').onsubmit = e => {
+  e.preventDefault();
+  to = $('to').value.trim();
+  const data = { f: $('from').value.trim(), t: to, m: $('text').value.trim() };
+  url = location.href.split('#')[0] + '#' + encodeURIComponent(encode(data));
+  $('link').value = url;
+  $('share').classList.remove('hide');
+  $('share').scrollIntoView({ behavior: 'smooth' });
+};
+$('wa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('🎁 ' + to + ', I have a Christmas surprise for you: ' + url));
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(url); $('copy').textContent = 'Link copied'; }
+  catch { $('link').select(); $('copy').textContent = 'Press and hold the link to copy'; }
+};
+$('preview').onclick = () => location.href = url;
+
+const party = () => rain(['🎉','⭐','🎄','❤️','🎁'], 50);
+$('gift').onclick = () => { show('open'); party(); };
+$('more').onclick = party;
+$('own').onclick = () => { history.pushState(null, '', location.pathname); $('form').reset(); count(); $('share').classList.add('hide'); show('create'); };
+window.onpopstate = load;
+
+$('music').onclick = () => {
+  const audio = new (window.AudioContext || window.webkitAudioContext)();
+  const notes = [659,659,659,659,659,659,659,784,523,587,659];
+  const beats = [1,1,2,1,1,2,1,1,1.5,.5,4];
+  let t = audio.currentTime;
+  notes.forEach((f, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), d = beats[i] * .25;
+    o.frequency.value = f;
+    g.gain.setValueAtTime(.2, t);
+    g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + d);
+    t += d;
+  });
+};
+</script>
+</body>
+</html>
